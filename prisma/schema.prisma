@@ -1,0 +1,162 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String   @id @default(cuid())
+  discordId     String   @unique
+  username      String
+  discriminator String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  
+  tickets       Ticket[]
+  reportsMade   Report[] @relation("ReportMaker")
+  reportsAgainst Report[] @relation("ReportedUser")
+}
+
+model Ticket {
+  id               String   @id @default(cuid())
+  ticketNumber     Int      @unique
+  discordChannelId String   @unique
+  categoryId       String
+  status           String   @default("OPEN")
+  
+  userId           String
+  user             User     @relation(fields: [userId], references: [id])
+  
+  claimedById      String?
+  claimedAt        DateTime?
+  
+  createdAt        DateTime @default(now())
+  closedAt         DateTime?
+  
+  messages         TicketMessage[]
+  attachments      TicketAttachment[]
+  staffActions     StaffAction[]
+  internalNotes    InternalNote[]
+  analyses         TicketAnalysis[]
+  transcripts      Transcript[]
+  report           Report?  // <--- FIXED: Added the missing back-relation
+
+  @@index([userId])
+  @@index([status])
+  @@index([createdAt])
+}
+
+model TicketMessage {
+  id           String   @id @default(cuid())
+  ticketId     String
+  ticket       Ticket   @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  
+  authorId     String
+  isStaff      Boolean  @default(false)
+  content      String
+  discordMsgId String?
+  
+  createdAt    DateTime @default(now())
+
+  @@index([ticketId])
+}
+
+model TicketAttachment {
+  id          String   @id @default(cuid())
+  ticketId    String
+  ticket      Ticket   @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  
+  messageId   String
+  url         String
+  name        String
+  size        Int
+  contentType String?
+  isEvidence  Boolean  @default(false)
+  
+  createdAt   DateTime @default(now())
+}
+
+model InternalNote {
+  id        String   @id @default(cuid())
+  ticketId  String
+  ticket    Ticket   @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  
+  authorId  String
+  content   String
+  
+  createdAt DateTime @default(now())
+}
+
+model Report {
+  id             String   @id @default(cuid())
+  ticketId       String?  @unique
+  ticket         Ticket?  @relation(fields: [ticketId], references: [id])
+  
+  reporterId     String
+  reporter       User     @relation("ReportMaker", fields: [reporterId], references: [id])
+  
+  reportedUserId String
+  reportedUser   User     @relation("ReportedUser", fields: [reportedUserId], references: [id])
+  
+  reason         String
+  description    String
+  status         String   @default("PENDING")
+  
+  createdAt      DateTime @default(now())
+  
+  evidence       ReportEvidence[]
+  
+  @@index([reportedUserId])
+}
+
+model ReportEvidence {
+  id        String   @id @default(cuid())
+  reportId  String
+  report    Report   @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  
+  url       String
+  name      String
+  
+  createdAt DateTime @default(now())
+}
+
+model StaffAction {
+  id         String   @id @default(cuid())
+  ticketId   String
+  ticket     Ticket   @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  
+  staffId    String
+  actionType String
+  details    String?
+  
+  createdAt  DateTime @default(now())
+}
+
+model TicketAnalysis {
+  id                String   @id @default(cuid())
+  ticketId          String
+  ticket            Ticket   @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  
+  category          String
+  detection         String
+  severity          String
+  evidence          String
+  reason            String
+  recommendedAction String
+  
+  createdAt         DateTime @default(now())
+}
+
+model Transcript {
+  id          String   @id @default(cuid())
+  ticketId    String
+  ticket      Ticket   @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  
+  fileUrl     String
+  generatedBy String
+  
+  createdAt   DateTime @default(now())
+}
