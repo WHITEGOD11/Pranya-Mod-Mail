@@ -1,6 +1,5 @@
 import { Client, GatewayIntentBits, Partials, ActivityType } from 'discord.js';
-// Fixed the paths to go up one directory (../)
-import { env } from '../config/env'; 
+import { env } from '../config/env';
 import { logger } from '../utils/logger';
 
 export const client = new Client({
@@ -10,7 +9,7 @@ export const client = new Client({
     GatewayIntentBits.MessageContent,
     GatewayIntentBits.DirectMessages,
     GatewayIntentBits.DirectMessageTyping,
-    GatewayIntentBits.GuildMembers, // Required for member count and auto-role
+    GatewayIntentBits.GuildMembers,
   ],
   partials: [Partials.Channel, Partials.Message],
 });
@@ -23,9 +22,10 @@ client.once('ready', async () => {
   const memberCount = guild ? guild.memberCount : 0;
 
   // Set the bot's status to Streaming with the member count
-  client.user.setActivity(`Pranya Support | ${memberCount} Members`, {
+  // Added '?' to safely handle TypeScript strict null checks
+  client.user?.setActivity(`Pranya Support | ${memberCount} Members`, {
     type: ActivityType.Streaming,
-    url: 'https://twitch.tv/pranya', // Discord requires a Twitch URL for the "LIVE" streaming badge
+    url: 'https://twitch.tv/pranya', 
   });
 
   logger.info({ memberCount }, 'Bot status updated');
