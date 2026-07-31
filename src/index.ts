@@ -1,14 +1,18 @@
 import { startBot } from './bot/client';
+import { startWebServer } from './web'; // <-- MUST BE HERE
 import { logger } from './utils/logger';
 
 async function main() {
   logger.info('Starting Pranya Support Bot...');
   
+  // Start the invisible web server FIRST
+  startWebServer(); 
+
   await import('./database/prisma');
 
   // Load events
   await import('./bot/events/messageCreate');
-  await import('./bot/events/guildMemberAdd'); // <--- ADD THIS LINE
+  await import('./bot/events/guildMemberAdd');
   await import('./bot/selectMenus/categorySelect');
   await import('./bot/buttons/ticketControls');
 
